@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Icon Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .icon-preview {
+      display: flex;
+      gap: 20px;
+      margin: 20px 0;
+    }
+    canvas {
+      border: 1px solid #ccc;
+      background: white;
+    }
+    button {
+      padding: 10px 20px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tab Manager Icons</h1>
+  <p>Click the button to generate and download all icon sizes.</p>
+  <button onclick="generateIcons()">Generate Icons</button>
+  <div class="icon-preview" id="preview"></div>
+
+  <script>
+    function drawIcon(canvas, size) {
+      const ctx = canvas.getContext('2d');
+      canvas.width = size;
+      canvas.height = size;
+      
+      // Background gradient
+      const gradient = ctx.createLinearGradient(0, 0, size, size);
+      gradient.addColorStop(0, '#667eea');
+      gradient.addColorStop(1, '#764ba2');
+      
+      // Draw rounded rectangle background
+      ctx.fillStyle = gradient;
+      roundRect(ctx, 0, 0, size, size, size * 0.2);
+      ctx.fill();
+      
+      // Draw tabs icon
+      const margin = size * 0.2;
+      const tabWidth = size * 0.5;
+      const tabHeight = size * 0.15;
+      
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      
+      // Top tab
+      roundRect(ctx, margin, margin, tabWidth, tabHeight, size * 0.05);
+      ctx.fill();
+      
+      // Middle tab (offset)
+      roundRect(ctx, margin + size * 0.1, margin + tabHeight + size * 0.08, tabWidth, tabHeight, size * 0.05);
+      ctx.fill();
+      
+      // Bottom tab (offset more)
+      roundRect(ctx, margin + size * 0.2, margin + (tabHeight + size * 0.08) * 2, tabWidth, tabHeight, size * 0.05);
+      ctx.fill();
+    }
+    
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+    
+    function generateIcons() {
+      const sizes = [16, 48, 128];
+      const preview = document.getElementById('preview');
+      preview.innerHTML = '';
+      
+      sizes.forEach(size => {
+        const canvas = document.createElement('canvas');
+        drawIcon(canvas, size);
+        
+        const container = document.createElement('div');
+        container.innerHTML = `<p>${size}x${size}</p>`;
+        container.appendChild(canvas);
+        
+        const downloadBtn = document.createElement('button');
+        downloadBtn.textContent = `Download ${size}x${size}`;
+        downloadBtn.onclick = () => {
+          const link = document.createElement('a');
+          link.download = `icon${size}.png`;
+          link.href = canvas.toDataURL();
+          link.click();
+        };
+        container.appendChild(downloadBtn);
+        
+        preview.appendChild(container);
+      });
+    }
+    
+    // Generate on load
+    generateIcons();
+  </script>
+</body>
+</html>

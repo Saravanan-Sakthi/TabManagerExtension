@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tab Manager</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Tab Manager</h1>
+      <div class="tab-count">
+        <span id="tabCount">0</span> tabs open
+      </div>
+    </header>
+
+    <div class="actions">
+      <button id="closeAllTabs" class="btn btn-danger">Close All Tabs</button>
+      <button id="closeDuplicates" class="btn btn-warning">Close Duplicates</button>
+      <button id="sortTabs" class="btn btn-primary">Sort A-Z</button>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search tabs...">
+    </div>
+
+    <div class="tabs-list" id="tabsList">
+      <!-- Tabs will be dynamically added here -->
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

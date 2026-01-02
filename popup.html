@@ -15,14 +15,26 @@
       </div>
     </header>
 
-    <div class="actions">
-      <button id="closeAllTabs" class="btn btn-danger">Close All Tabs</button>
-      <button id="closeDuplicates" class="btn btn-warning">Close Duplicates</button>
-      <button id="sortTabs" class="btn btn-primary">Sort A-Z</button>
-    </div>
-
     <div class="search-box">
       <input type="text" id="searchInput" placeholder="Search tabs...">
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="groupTabsBtn">📁 Group Tabs</button>
+      <button class="toggle-all-arrow" id="toggleAllBtn" title="Collapse/Expand all groups">▼</button>
+    </div>
+
+    <!-- Domain selection modal -->
+    <div id="domainModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Group Tabs by Domain</h3>
+          <button class="modal-close" id="modalClose">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="domainList"></div>
+        </div>
+      </div>
     </div>
 
     <div class="tabs-list" id="tabsList">

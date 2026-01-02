@@ -49,13 +49,15 @@ header h1 {
 .toggle-all-arrow {
   background: none;
   border: none;
-  font-size: 18px;
   cursor: pointer;
-  padding: 6px 10px;
+  padding: 8px 10px;
   color: #86868b;
   transition: all 0.2s ease;
   border-radius: 6px;
   min-width: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .toggle-all-arrow:hover {
@@ -63,7 +65,11 @@ header h1 {
   color: #1d1d1f;
 }
 
-.toggle-all-arrow.collapsed {
+.toggle-all-arrow svg {
+  transition: transform 0.2s ease;
+}
+
+.toggle-all-arrow.collapsed svg {
   transform: rotate(-90deg);
 }
 
@@ -217,12 +223,18 @@ header h1 {
 }
 
 .tab-group-expand {
-  font-size: 12px;
   color: #86868b;
+  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-group-expand svg {
   transition: transform 0.2s;
 }
 
-.tab-group-container.collapsed .tab-group-expand {
+.tab-group-container.collapsed .tab-group-expand svg {
   transform: rotate(-90deg);
 }
 
@@ -289,16 +301,18 @@ header h1 {
 }
 
 .tab-close {
-  padding: 4px 8px;
+  padding: 6px 8px;
   background: transparent;
   color: #86868b;
   border: none;
   border-radius: 4px;
-  font-size: 12px;
   cursor: pointer;
   flex-shrink: 0;
   opacity: 0;
   transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tab-item:hover .tab-close {
@@ -440,12 +454,18 @@ header h1 {
 }
 
 .domain-expand {
-  font-size: 12px;
   color: #86868b;
+  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.domain-expand svg {
   transition: transform 0.2s;
 }
 
-.domain-group.expanded .domain-expand {
+.domain-group.expanded .domain-expand svg {
   transform: rotate(180deg);
 }
 
@@ -522,4 +542,195 @@ header h1 {
 
 .group-all-action:active {
   transform: scale(0.95);
+}
+
+/* Search results styling */
+.search-results-header {
+  background: #f5f5f7;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border: 1px solid #e5e5e7;
+}
+
+.search-results-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 4px;
+}
+
+.search-results-count {
+  font-size: 11px;
+  color: #86868b;
+}
+
+.search-results-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-results-container .tab-item {
+  border: 1px solid #e5e5e7;
+}
+
+.no-results {
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e5e5e7;
+}
+
+/* Add to group button in tab */
+.tab-add-to-group {
+  padding: 6px 8px;
+  background: transparent;
+  color: #86868b;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-item:hover .tab-add-to-group {
+  opacity: 1;
+}
+
+.tab-add-to-group:hover {
+  background: #f0f5ff;
+  color: #007aff;
+}
+
+/* Group selection modal */
+.group-selection-item {
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e5e5e7;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.group-selection-item:hover {
+  background: #f0f5ff;
+  border-color: #007aff;
+}
+
+.group-color-indicator {
+  width: 4px;
+  height: 32px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.group-selection-info {
+  flex: 1;
+}
+
+.group-selection-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d1d1f;
+  margin-bottom: 2px;
+}
+
+.group-selection-count {
+  font-size: 12px;
+  color: #86868b;
+}
+
+.create-new-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e5e7;
+  display: flex;
+  gap: 8px;
+}
+
+#newGroupName {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+  background: #fafafa;
+}
+
+#newGroupName:focus {
+  border-color: #007aff;
+  background: #ffffff;
+}
+
+#createNewGroupBtn {
+  padding: 8px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Rename group button */
+.rename-group-btn {
+  padding: 6px 8px;
+  background: transparent;
+  color: #86868b;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-group-header:hover .rename-group-btn {
+  opacity: 1;
+}
+
+.rename-group-btn:hover {
+  background: #f0f5ff;
+  color: #007aff;
+}
+
+/* Rename modal */
+.rename-modal .modal-content {
+  max-height: 200px;
+}
+
+#renameGroupInput {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  background: #fafafa;
+  margin-bottom: 16px;
+}
+
+#renameGroupInput:focus {
+  border-color: #007aff;
+  background: #ffffff;
+}
+
+.rename-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.rename-actions .btn {
+  flex: none;
+  padding: 8px 16px;
 }

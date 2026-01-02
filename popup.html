@@ -20,8 +20,17 @@
     </div>
 
     <div class="actions">
-      <button class="btn btn-primary" id="groupTabsBtn">📁 Group Tabs</button>
-      <button class="toggle-all-arrow" id="toggleAllBtn" title="Collapse/Expand all groups">▼</button>
+      <button class="btn btn-primary" id="groupTabsBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-right: 6px;">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        Group Tabs
+      </button>
+      <button class="toggle-all-arrow" id="toggleAllBtn" title="Collapse/Expand all groups">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
     </div>
 
     <!-- Domain selection modal -->
@@ -29,10 +38,59 @@
       <div class="modal-content">
         <div class="modal-header">
           <h3>Group Tabs by Domain</h3>
-          <button class="modal-close" id="modalClose">×</button>
+          <button class="modal-close" id="modalClose">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
         <div class="modal-body">
           <div id="domainList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add to group modal -->
+    <div id="addToGroupModal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Add Tab to Group</h3>
+          <button class="modal-close" id="addToGroupModalClose">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div id="groupSelectionList"></div>
+          <div class="create-new-group">
+            <input type="text" id="newGroupName" placeholder="Create new group...">
+            <button id="createNewGroupBtn" class="btn btn-primary">Create</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rename group modal -->
+    <div id="renameGroupModal" class="modal hidden">
+      <div class="modal-content rename-modal">
+        <div class="modal-header">
+          <h3>Rename Group</h3>
+          <button class="modal-close" id="renameGroupModalClose">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <input type="text" id="renameGroupInput" placeholder="Enter new group name...">
+          <div class="rename-actions">
+            <button id="cancelRenameBtn" class="btn btn-secondary">Cancel</button>
+            <button id="confirmRenameBtn" class="btn btn-primary">Rename</button>
+          </div>
         </div>
       </div>
     </div>

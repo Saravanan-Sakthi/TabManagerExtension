@@ -48,6 +48,7 @@ async function displayTabs(tabs) {
 function createTabGroupContainer(group, tabs) {
   const container = document.createElement('div');
   container.className = 'tab-group-container';
+  container.dataset.groupId = group.id;
   
   // Group header
   const header = document.createElement('div');
@@ -68,15 +69,30 @@ function createTabGroupContainer(group, tabs) {
   info.appendChild(title);
   info.appendChild(count);
   
+  // Rename button
+  const renameBtn = document.createElement('button');
+  renameBtn.className = 'rename-group-btn';
+  renameBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+  renameBtn.title = 'Rename group';
+  renameBtn.onclick = (e) => {
+    e.stopPropagation();
+    showRenameGroupModal(group.id, group.title || 'Unnamed Group');
+  };
+  
   const expand = document.createElement('div');
   expand.className = 'tab-group-expand';
-  expand.textContent = '▼';
+  expand.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   
   header.appendChild(info);
+  header.appendChild(renameBtn);
   header.appendChild(expand);
   
   // Toggle group expansion
-  header.onclick = () => {
+  info.onclick = () => {
+    container.classList.toggle('collapsed');
+  };
+  
+  expand.onclick = () => {
     container.classList.toggle('collapsed');
   };
   
@@ -121,7 +137,7 @@ function createUngroupedContainer(tabs) {
   
   const expand = document.createElement('div');
   expand.className = 'tab-group-expand';
-  expand.textContent = '▼';
+  expand.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   
   header.appendChild(info);
   header.appendChild(expand);
@@ -196,10 +212,20 @@ function createTabElement(tab) {
   tabInfo.appendChild(tabTitle);
   tabInfo.appendChild(tabUrl);
 
+  // Add to group button
+  const addToGroupBtn = document.createElement('button');
+  addToGroupBtn.className = 'tab-add-to-group';
+  addToGroupBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+  addToGroupBtn.title = 'Add to group';
+  addToGroupBtn.onclick = (e) => {
+    e.stopPropagation();
+    showAddToGroupModal(tab);
+  };
+
   // Close button
   const closeBtn = document.createElement('button');
   closeBtn.className = 'tab-close';
-  closeBtn.textContent = '×';
+  closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
   closeBtn.onclick = (e) => {
     e.stopPropagation();
     closeTab(tab.id);
@@ -212,6 +238,7 @@ function createTabElement(tab) {
 
   tabItem.appendChild(favicon);
   tabItem.appendChild(tabInfo);
+  tabItem.appendChild(addToGroupBtn);
   tabItem.appendChild(closeBtn);
 
   return tabItem;
@@ -231,20 +258,73 @@ async function closeTab(tabId) {
 }
 
 // Search/filter tabs
-function searchTabs(searchTerm) {
-  const tabItems = document.querySelectorAll('.tab-item');
-  const term = searchTerm.toLowerCase();
-
-  tabItems.forEach(item => {
-    const title = item.dataset.title;
-    const url = item.dataset.url;
-
-    if (title.includes(term) || url.includes(term)) {
-      item.classList.remove('hidden');
-    } else {
-      item.classList.add('hidden');
-    }
+async function searchTabs(searchTerm) {
+  const term = searchTerm.toLowerCase().trim();
+  const tabsList = document.getElementById('tabsList');
+  
+  // If search is empty, restore normal grouped view
+  if (term === '') {
+    const tabs = await getAllTabs();
+    displayTabs(tabs);
+    return;
+  }
+  
+  // Get all tabs and filter by search term
+  const allTabs = await getAllTabs();
+  const matchedTabs = allTabs.filter(tab => {
+    const title = tab.title.toLowerCase();
+    const url = tab.url.toLowerCase();
+    return title.includes(term) || url.includes(term);
   });
+  
+  // Display matched tabs in a flat list
+  displaySearchResults(matchedTabs, term);
+}
+
+// Display search results in a flat list
+function displaySearchResults(tabs, searchTerm) {
+  const tabsList = document.getElementById('tabsList');
+  const tabCount = document.getElementById('tabCount');
+  
+  tabsList.innerHTML = '';
+  
+  if (tabs.length === 0) {
+    const noResults = document.createElement('div');
+    noResults.className = 'no-results';
+    noResults.innerHTML = `
+      <div style="text-align: center; padding: 40px 20px; color: #666;">
+        <div style="font-size: 48px; margin-bottom: 10px;">🔍</div>
+        <div style="font-size: 16px; margin-bottom: 5px;">No tabs found</div>
+        <div style="font-size: 14px; color: #999;">Try a different search term</div>
+      </div>
+    `;
+    tabsList.appendChild(noResults);
+    tabCount.textContent = '0';
+    return;
+  }
+  
+  // Update count
+  tabCount.textContent = tabs.length;
+  
+  // Create search results header
+  const resultsHeader = document.createElement('div');
+  resultsHeader.className = 'search-results-header';
+  resultsHeader.innerHTML = `
+    <div class="search-results-title">Search Results</div>
+    <div class="search-results-count">${tabs.length} tab${tabs.length !== 1 ? 's' : ''} found</div>
+  `;
+  tabsList.appendChild(resultsHeader);
+  
+  // Create flat list of matched tabs
+  const resultsContainer = document.createElement('div');
+  resultsContainer.className = 'search-results-container';
+  
+  tabs.forEach(tab => {
+    const tabItem = createTabElement(tab, searchTerm);
+    resultsContainer.appendChild(tabItem);
+  });
+  
+  tabsList.appendChild(resultsContainer);
 }
 
 // Refresh tab list
@@ -367,7 +447,7 @@ function createDomainGroupElement(baseDomain, data) {
   
   const expand = document.createElement('div');
   expand.className = 'domain-expand';
-  expand.textContent = '▼';
+  expand.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   
   actions.appendChild(groupAllBtn);
   actions.appendChild(expand);
@@ -457,14 +537,145 @@ function closeModal() {
   document.getElementById('domainModal').classList.add('hidden');
 }
 
+// Show add to group modal
+async function showAddToGroupModal(tab) {
+  const modal = document.getElementById('addToGroupModal');
+  const groupList = document.getElementById('groupSelectionList');
+  
+  // Store tab ID in modal for later use
+  modal.dataset.tabId = tab.id;
+  
+  groupList.innerHTML = '';
+  
+  // Get all tab groups
+  const tabGroups = await chrome.tabGroups.query({});
+  
+  if (tabGroups.length === 0) {
+    groupList.innerHTML = '<div style="padding: 12px; text-align: center; color: #86868b;">No groups available. Create a new group below.</div>';
+  } else {
+    // Get tab counts for each group
+    const allTabs = await getAllTabs();
+    const groupTabCounts = new Map();
+    
+    allTabs.forEach(t => {
+      if (t.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+        groupTabCounts.set(t.groupId, (groupTabCounts.get(t.groupId) || 0) + 1);
+      }
+    });
+    
+    tabGroups.forEach(group => {
+      const groupItem = document.createElement('div');
+      groupItem.className = 'group-selection-item';
+      
+      const colorIndicator = document.createElement('div');
+      colorIndicator.className = 'group-color-indicator';
+      colorIndicator.style.backgroundColor = getGroupColor(group.color);
+      
+      const info = document.createElement('div');
+      info.className = 'group-selection-info';
+      
+      const name = document.createElement('div');
+      name.className = 'group-selection-name';
+      name.textContent = group.title || 'Unnamed Group';
+      
+      const count = document.createElement('div');
+      count.className = 'group-selection-count';
+      count.textContent = `${groupTabCounts.get(group.id) || 0} tabs`;
+      
+      info.appendChild(name);
+      info.appendChild(count);
+      
+      groupItem.appendChild(colorIndicator);
+      groupItem.appendChild(info);
+      
+      groupItem.onclick = async () => {
+        await addTabToGroup(tab.id, group.id);
+        closeAddToGroupModal();
+      };
+      
+      groupList.appendChild(groupItem);
+    });
+  }
+  
+  modal.classList.remove('hidden');
+}
+
+// Close add to group modal
+function closeAddToGroupModal() {
+  document.getElementById('addToGroupModal').classList.add('hidden');
+  document.getElementById('newGroupName').value = '';
+}
+
+// Add tab to existing group
+async function addTabToGroup(tabId, groupId) {
+  try {
+    await chrome.tabs.group({ tabIds: [tabId], groupId: groupId });
+    console.log(`Added tab ${tabId} to group ${groupId}`);
+    // Refresh the tabs display after adding to group
+    await refreshTabs();
+  } catch (error) {
+    console.error('Error adding tab to group:', error);
+  }
+}
+
+// Create new group and add tab
+async function createNewGroupWithTab(tabId, groupName) {
+  try {
+    const groupId = await chrome.tabs.group({ tabIds: [tabId] });
+    await chrome.tabGroups.update(groupId, {
+      title: groupName,
+      color: getRandomColor()
+    });
+    console.log(`Created new group "${groupName}" with tab ${tabId}`);
+  } catch (error) {
+    console.error('Error creating new group:', error);
+  }
+}
+
+// Show rename group modal
+function showRenameGroupModal(groupId, currentName) {
+  const modal = document.getElementById('renameGroupModal');
+  const input = document.getElementById('renameGroupInput');
+  
+  input.value = currentName;
+  input.dataset.groupId = groupId;
+  modal.classList.remove('hidden');
+  
+  // Focus and select text
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 100);
+}
+
+// Close rename group modal
+function closeRenameGroupModal() {
+  document.getElementById('renameGroupModal').classList.add('hidden');
+  document.getElementById('renameGroupInput').value = '';
+  delete document.getElementById('renameGroupInput').dataset.groupId;
+}
+
+// Rename group
+async function renameGroup(groupId, newName) {
+  try {
+    await chrome.tabGroups.update(groupId, {
+      title: newName.trim()
+    });
+    console.log(`Renamed group ${groupId} to "${newName}"`);
+    refreshTabs();
+  } catch (error) {
+    console.error('Error renaming group:', error);
+  }
+}
+
 // Initialize popup
 document.addEventListener('DOMContentLoaded', async () => {
   const tabs = await getAllTabs();
   displayTabs(tabs);
 
   // Event listeners
-  document.getElementById('searchInput').addEventListener('input', (e) => {
-    searchTabs(e.target.value);
+  document.getElementById('searchInput').addEventListener('input', async (e) => {
+    await searchTabs(e.target.value);
   });
   
   // Group tabs button
@@ -481,6 +692,68 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('domainModal').addEventListener('click', (e) => {
     if (e.target.id === 'domainModal') {
       closeModal();
+    }
+  });
+
+  // Add to group modal events
+  document.getElementById('addToGroupModalClose').addEventListener('click', closeAddToGroupModal);
+  
+  document.getElementById('addToGroupModal').addEventListener('click', (e) => {
+    if (e.target.id === 'addToGroupModal') {
+      closeAddToGroupModal();
+    }
+  });
+  
+  document.getElementById('createNewGroupBtn').addEventListener('click', async () => {
+    const input = document.getElementById('newGroupName');
+    const groupName = input.value.trim();
+    
+    if (groupName) {
+      // Get the currently selected tab from the modal context
+      const modal = document.getElementById('addToGroupModal');
+      const tabId = parseInt(modal.dataset.tabId);
+      
+      if (tabId) {
+        await createNewGroupWithTab(tabId, groupName);
+        closeAddToGroupModal();
+        refreshTabs();
+      }
+    }
+  });
+  
+  // Enter key to create new group
+  document.getElementById('newGroupName').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      document.getElementById('createNewGroupBtn').click();
+    }
+  });
+
+  // Rename group modal events
+  document.getElementById('renameGroupModalClose').addEventListener('click', closeRenameGroupModal);
+  
+  document.getElementById('renameGroupModal').addEventListener('click', (e) => {
+    if (e.target.id === 'renameGroupModal') {
+      closeRenameGroupModal();
+    }
+  });
+  
+  document.getElementById('cancelRenameBtn').addEventListener('click', closeRenameGroupModal);
+  
+  document.getElementById('confirmRenameBtn').addEventListener('click', async () => {
+    const input = document.getElementById('renameGroupInput');
+    const newName = input.value.trim();
+    const groupId = parseInt(input.dataset.groupId);
+    
+    if (newName && groupId) {
+      await renameGroup(groupId, newName);
+      closeRenameGroupModal();
+    }
+  });
+  
+  // Enter key to rename group
+  document.getElementById('renameGroupInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      document.getElementById('confirmRenameBtn').click();
     }
   });
 
@@ -508,8 +781,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Listen for tab updates
+  // Listen for tab updates - refresh only when tabs are created or removed
   chrome.tabs.onCreated.addListener(refreshTabs);
   chrome.tabs.onRemoved.addListener(refreshTabs);
-  chrome.tabs.onUpdated.addListener(refreshTabs);
+  // Don't refresh on every tab update to prevent duplication issues
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    // Only refresh if the URL or title changed significantly
+    if (changeInfo.url || changeInfo.status === 'complete') {
+      refreshTabs();
+    }
+  });
+  
+  // Listen for tab group changes
+  chrome.tabGroups.onCreated.addListener(refreshTabs);
+  chrome.tabGroups.onRemoved.addListener(refreshTabs);
+  chrome.tabGroups.onUpdated.addListener(refreshTabs);
 });

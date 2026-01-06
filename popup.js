@@ -5,15 +5,16 @@ async function getAllTabs() {
 
 // Display tabs in the list grouped by tab groups
 async function displayTabs(tabs) {
+
+  // Get all tab groups
+  const tabGroups = await chrome.tabGroups.query({});
+  const groupMap = new Map(tabGroups.map(g => [g.id, g]));
+  
   const tabsList = document.getElementById('tabsList');
   const tabCount = document.getElementById('tabCount');
   
   tabsList.innerHTML = '';
   tabCount.textContent = tabs.length;
-
-  // Get all tab groups
-  const tabGroups = await chrome.tabGroups.query({});
-  const groupMap = new Map(tabGroups.map(g => [g.id, g]));
   
   // Organize tabs by group
   const groupedTabs = new Map();
@@ -47,7 +48,7 @@ async function displayTabs(tabs) {
 // Create tab group container
 function createTabGroupContainer(group, tabs) {
   const container = document.createElement('div');
-  container.className = 'tab-group-container';
+  container.className = 'tab-group-container collapsed';
   container.dataset.groupId = group.id;
   
   // Group header
@@ -68,7 +69,7 @@ function createTabGroupContainer(group, tabs) {
   
   info.appendChild(title);
   info.appendChild(count);
-  
+
   // Rename button
   const renameBtn = document.createElement('button');
   renameBtn.className = 'rename-group-btn';
@@ -79,12 +80,23 @@ function createTabGroupContainer(group, tabs) {
     showRenameGroupModal(group.id, group.title || 'Unnamed Group');
   };
   
+  // Close button
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'tab-close';
+  closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+  closeBtn.title = 'Close group';
+  closeBtn.onclick = (e) => {
+    e.stopPropagation();
+    chrome.tabGroups.close(group.id)
+  };
+
   const expand = document.createElement('div');
   expand.className = 'tab-group-expand';
   expand.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   
   header.appendChild(info);
   header.appendChild(renameBtn);
+  header.appendChild(closeBtn);
   header.appendChild(expand);
   
   // Toggle group expansion
@@ -115,7 +127,7 @@ function createTabGroupContainer(group, tabs) {
 // Create ungrouped tabs container
 function createUngroupedContainer(tabs) {
   const container = document.createElement('div');
-  container.className = 'tab-group-container ungrouped';
+  container.className = 'tab-group-container ungrouped collapsed';
   
   // Header for ungrouped tabs
   const header = document.createElement('div');
@@ -611,8 +623,6 @@ async function addTabToGroup(tabId, groupId) {
   try {
     await chrome.tabs.group({ tabIds: [tabId], groupId: groupId });
     console.log(`Added tab ${tabId} to group ${groupId}`);
-    // Refresh the tabs display after adding to group
-    await refreshTabs();
   } catch (error) {
     console.error('Error adding tab to group:', error);
   }
@@ -759,7 +769,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Toggle all button
   const toggleAllBtn = document.getElementById('toggleAllBtn');
-  let allCollapsed = false;
+  let allCollapsed = true;
 
   toggleAllBtn.addEventListener('click', () => {
     const containers = document.querySelectorAll('.tab-group-container');
@@ -797,3 +807,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   chrome.tabGroups.onRemoved.addListener(refreshTabs);
   chrome.tabGroups.onUpdated.addListener(refreshTabs);
 });
+
+async function closeGroup(groupId) {
+  await chrome.tabs.ungroup(tabIds);
+}

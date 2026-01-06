@@ -739,3 +739,76 @@ header h1 {
   flex: none;
   padding: 8px 16px;
 }
+
+/* Ungroup button */
+.ungroup-btn {
+  padding: 6px 8px;
+  background: transparent;
+  color: #86868b;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-group-header:hover .ungroup-btn {
+  opacity: 1;
+}
+
+.ungroup-btn:hover {
+  background: #fff9f0;
+  color: #ff9500;
+}
+
+/* Delete group button */
+.delete-group-btn {
+  padding: 6px 8px;
+  background: transparent;
+  color: #86868b;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-group-header:hover .delete-group-btn {
+  opacity: 1;
+}
+
+.delete-group-btn:hover {
+  background: #fff5f5;
+  color: #ff3b30;
+}
+
+/* Remove from group button */
+.tab-remove-from-group {
+  padding: 6px 8px;
+  background: transparent;
+  color: #86868b;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-item:hover .tab-remove-from-group {
+  opacity: 1;
+}
+
+.tab-remove-from-group:hover {
+  background: #fff9f0;
+  color: #ff9500;
+}

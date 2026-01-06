@@ -80,14 +80,14 @@ function createTabGroupContainer(group, tabs) {
     showRenameGroupModal(group.id, group.title || 'Unnamed Group');
   };
   
-  // Close button
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'tab-close';
-  closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-  closeBtn.title = 'Close group';
-  closeBtn.onclick = (e) => {
+  // Ungroup button
+  const ungroupBtn = document.createElement('button');
+  ungroupBtn.className = 'ungroup-btn';
+  ungroupBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="22" y1="11" x2="16" y2="11"></line></svg>';
+  ungroupBtn.title = 'Ungroup tabs';
+  ungroupBtn.onclick = async (e) => {
     e.stopPropagation();
-    chrome.tabGroups.close(group.id)
+    await ungroupTabs(group.id);
   };
 
   const expand = document.createElement('div');
@@ -96,7 +96,7 @@ function createTabGroupContainer(group, tabs) {
   
   header.appendChild(info);
   header.appendChild(renameBtn);
-  header.appendChild(closeBtn);
+  header.appendChild(ungroupBtn);
   header.appendChild(expand);
   
   // Toggle group expansion
@@ -224,14 +224,24 @@ function createTabElement(tab) {
   tabInfo.appendChild(tabTitle);
   tabInfo.appendChild(tabUrl);
 
-  // Add to group button
-  const addToGroupBtn = document.createElement('button');
-  addToGroupBtn.className = 'tab-add-to-group';
-  addToGroupBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
-  addToGroupBtn.title = 'Add to group';
-  addToGroupBtn.onclick = (e) => {
+  // Move to group button (always show for all tabs)
+  const moveToGroupBtn = document.createElement('button');
+  moveToGroupBtn.className = 'tab-add-to-group';
+  moveToGroupBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+  moveToGroupBtn.title = tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE ? 'Move to another group' : 'Add to group';
+  moveToGroupBtn.onclick = (e) => {
     e.stopPropagation();
     showAddToGroupModal(tab);
+  };
+
+  // Remove from group button (only show if tab is in a group)
+  const removeFromGroupBtn = document.createElement('button');
+  removeFromGroupBtn.className = 'tab-remove-from-group';
+  removeFromGroupBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="22" y1="11" x2="16" y2="11"></line></svg>';
+  removeFromGroupBtn.title = 'Remove from group';
+  removeFromGroupBtn.onclick = async (e) => {
+    e.stopPropagation();
+    await removeTabFromGroup(tab.id);
   };
 
   // Close button
@@ -250,7 +260,15 @@ function createTabElement(tab) {
 
   tabItem.appendChild(favicon);
   tabItem.appendChild(tabInfo);
-  tabItem.appendChild(addToGroupBtn);
+  
+  // Always show move/add to group button
+  tabItem.appendChild(moveToGroupBtn);
+  
+  // Show remove from group button only if tab is in a group
+  if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+    tabItem.appendChild(removeFromGroupBtn);
+  }
+  
   tabItem.appendChild(closeBtn);
 
   return tabItem;
@@ -623,6 +641,7 @@ async function addTabToGroup(tabId, groupId) {
   try {
     await chrome.tabs.group({ tabIds: [tabId], groupId: groupId });
     console.log(`Added tab ${tabId} to group ${groupId}`);
+    refreshTabs();
   } catch (error) {
     console.error('Error adding tab to group:', error);
   }
@@ -677,6 +696,8 @@ async function renameGroup(groupId, newName) {
     console.error('Error renaming group:', error);
   }
 }
+
+
 
 // Initialize popup
 document.addEventListener('DOMContentLoaded', async () => {
@@ -806,8 +827,40 @@ document.addEventListener('DOMContentLoaded', async () => {
   chrome.tabGroups.onCreated.addListener(refreshTabs);
   chrome.tabGroups.onRemoved.addListener(refreshTabs);
   chrome.tabGroups.onUpdated.addListener(refreshTabs);
+  
+  // Listen for tab moves (important for drag & drop and moving tabs between groups)
+  chrome.tabs.onMoved.addListener(refreshTabs);
+  chrome.tabs.onAttached.addListener(refreshTabs);
+  chrome.tabs.onDetached.addListener(refreshTabs);
+  
+  
 });
 
-async function closeGroup(groupId) {
-  await chrome.tabs.ungroup(tabIds);
+// Ungroup tabs (remove from group but keep tabs open)
+async function ungroupTabs(groupId) {
+  try {
+    // Get all tabs in the group
+    const tabs = await chrome.tabs.query({ groupId: groupId });
+    const tabIds = tabs.map(tab => tab.id);
+    
+    // Ungroup the tabs
+    await chrome.tabs.ungroup(tabIds);
+    console.log(`Ungrouped ${tabIds.length} tabs from group ${groupId}`);
+    refreshTabs();
+  } catch (error) {
+    console.error('Error ungrouping tabs:', error);
+  }
+}
+
+
+
+// Remove a single tab from its group
+async function removeTabFromGroup(tabId) {
+  try {
+    await chrome.tabs.ungroup(tabId);
+    console.log(`Removed tab ${tabId} from its group`);
+    refreshTabs();
+  } catch (error) {
+    console.error('Error removing tab from group:', error);
+  }
 }

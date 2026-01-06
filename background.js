@@ -22,8 +22,10 @@ async function updateTabCount() {
   
   // Set badge text (optional - shows count on extension icon)
   chrome.action.setBadgeText({ text: count });
-  chrome.action.setBadgeBackgroundColor({ color: '#667eea' });
+  chrome.action.setBadgeBackgroundColor({ color: '#ffc401' });
 }
 
 // Initialize badge on startup
 updateTabCount();
+
+

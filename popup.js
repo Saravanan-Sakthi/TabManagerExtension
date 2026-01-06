@@ -426,6 +426,9 @@ function showDomainModal(domainMap) {
   
   domainList.innerHTML = '';
   
+  // Store domain map in modal for later access
+  modal.domainMap = domainMap;
+  
   // Sort domains by tab count
   const sortedDomains = Array.from(domainMap.entries())
     .sort((a, b) => b[1].allTabs.length - a[1].allTabs.length);
@@ -442,6 +445,7 @@ function showDomainModal(domainMap) {
 function createDomainGroupElement(baseDomain, data) {
   const groupDiv = document.createElement('div');
   groupDiv.className = 'domain-group';
+  groupDiv.dataset.domain = baseDomain;
   
   // Domain header
   const header = document.createElement('div');
@@ -465,21 +469,20 @@ function createDomainGroupElement(baseDomain, data) {
   const actions = document.createElement('div');
   actions.className = 'domain-actions';
   
-  // Group all button - inline with domain
-  const groupAllBtn = document.createElement('button');
-  groupAllBtn.className = 'group-all-action';
-  groupAllBtn.textContent = 'Group All';
-  groupAllBtn.onclick = (e) => {
+  // Group selected button - inline with domain
+  const groupSelectedBtn = document.createElement('button');
+  groupSelectedBtn.className = 'group-selected-action';
+  groupSelectedBtn.textContent = 'Group Selected';
+  groupSelectedBtn.onclick = (e) => {
     e.stopPropagation();
-    groupTabsByPattern(data.allTabs, baseDomain);
-    closeModal();
+    groupSelectedTabs(baseDomain);
   };
   
   const expand = document.createElement('div');
   expand.className = 'domain-expand';
   expand.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   
-  actions.appendChild(groupAllBtn);
+  actions.appendChild(groupSelectedBtn);
   actions.appendChild(expand);
   
   header.appendChild(info);
@@ -496,47 +499,118 @@ function createDomainGroupElement(baseDomain, data) {
   
   groupDiv.appendChild(header);
   
-  // Subdomain list
-  if (data.subdomains.size > 1) {
-    const subdomainList = document.createElement('div');
-    subdomainList.className = 'subdomain-list';
+  // Subdomain/Tab list
+  const tabList = document.createElement('div');
+  tabList.className = 'domain-tab-list';
+  
+  // Create individual tab items with checkboxes
+  data.allTabs.forEach(tab => {
+    const tabItem = document.createElement('div');
+    tabItem.className = 'domain-tab-item';
+    tabItem.dataset.tabId = tab.id;
     
-    // Sort subdomains by tab count
-    const sortedSubdomains = Array.from(data.subdomains.entries())
-      .sort((a, b) => b[1].length - a[1].length);
+    const tabCheckbox = document.createElement('input');
+    tabCheckbox.type = 'checkbox';
+    tabCheckbox.className = 'tab-checkbox';
+    tabCheckbox.checked = true; // Selected by default
+    tabCheckbox.dataset.domain = baseDomain;
+    tabCheckbox.onclick = (e) => {
+      e.stopPropagation();
+    };
     
-    sortedSubdomains.forEach(([subdomain, tabs]) => {
-      const subItem = document.createElement('div');
-      subItem.className = 'subdomain-item';
-      
-      const subName = document.createElement('div');
-      subName.className = 'subdomain-name';
-      subName.textContent = subdomain;
-      
-      const subCount = document.createElement('span');
-      subCount.className = 'subdomain-count';
-      subCount.textContent = `${tabs.length} tabs`;
-      
-      subItem.appendChild(subName);
-      subItem.appendChild(subCount);
-      
-      // Group by subdomain on click
-      subItem.onclick = () => {
-        groupTabsByPattern(tabs, subdomain);
-        closeModal();
-      };
-      
-      subdomainList.appendChild(subItem);
-    });
+    const favicon = document.createElement('img');
+    favicon.className = 'domain-tab-favicon';
+    favicon.src = tab.favIconUrl || 'icons/icon16.png';
+    favicon.onerror = () => {
+      favicon.src = 'icons/icon16.png';
+    };
     
-    groupDiv.appendChild(subdomainList);
-  }
+    const tabInfo = document.createElement('div');
+    tabInfo.className = 'domain-tab-info';
+    
+    const tabTitle = document.createElement('div');
+    tabTitle.className = 'domain-tab-title';
+    tabTitle.textContent = tab.title;
+    
+    const tabUrl = document.createElement('div');
+    tabUrl.className = 'domain-tab-url';
+    try {
+      const url = new URL(tab.url);
+      tabUrl.textContent = url.hostname + url.pathname;
+    } catch (e) {
+      tabUrl.textContent = tab.url;
+    }
+    
+    tabInfo.appendChild(tabTitle);
+    tabInfo.appendChild(tabUrl);
+    
+    tabItem.appendChild(tabCheckbox);
+    tabItem.appendChild(favicon);
+    tabItem.appendChild(tabInfo);
+    
+    // Click tab item to toggle checkbox
+    tabItem.onclick = () => {
+      tabCheckbox.checked = !tabCheckbox.checked;
+    };
+    
+    tabList.appendChild(tabItem);
+  });
+  
+  groupDiv.appendChild(tabList);
   
   return groupDiv;
 }
 
+// Group only selected tabs for a domain
+async function groupSelectedTabs(domain) {
+  const groupDiv = document.querySelector(`.domain-group[data-domain="${domain}"]`);
+  if (!groupDiv) return;
+  
+  const selectedTabIds = [];
+  const tabItems = groupDiv.querySelectorAll('.domain-tab-item');
+  
+  tabItems.forEach(item => {
+    const checkbox = item.querySelector('.tab-checkbox');
+    if (checkbox && checkbox.checked) {
+      const tabId = parseInt(item.dataset.tabId);
+      if (tabId) {
+        selectedTabIds.push(tabId);
+      }
+    }
+  });
+  
+  if (selectedTabIds.length > 0) {
+    // Get the actual tab objects
+    const modal = document.getElementById('domainModal');
+    const domainMap = modal.domainMap;
+    
+    if (domainMap && domainMap.has(domain)) {
+      const data = domainMap.get(domain);
+      const selectedTabs = data.allTabs.filter(tab => selectedTabIds.includes(tab.id));
+      
+      if (selectedTabs.length > 0) {
+        const success = await groupTabsByPattern(selectedTabs, domain);
+        if (success) {
+          closeModal();
+        }
+        // Don't close modal if there was an error (user will see error toast)
+      }
+    }
+  } else {
+    // Show a message if no tabs are selected
+    showErrorMessage('Please select at least one tab to group.');
+  }
+}
+
 // Group tabs into Chrome tab groups
 async function groupTabsByPattern(tabs, groupName) {
+  const validation = validateGroupName(groupName);
+  
+  if (!validation.isValid) {
+    showErrorMessage(validation.error);
+    return false;
+  }
+  
   try {
     const tabIds = tabs.map(tab => tab.id);
     
@@ -545,14 +619,17 @@ async function groupTabsByPattern(tabs, groupName) {
     
     // Set group title and color
     await chrome.tabGroups.update(groupId, {
-      title: groupName,
+      title: groupName.trim(),
       color: getRandomColor()
     });
     
     console.log(`Grouped ${tabs.length} tabs under: ${groupName}`);
     refreshTabs();
+    return true;
   } catch (error) {
     console.error('Error grouping tabs:', error);
+    showErrorMessage('Failed to group tabs. Please try again.');
+    return false;
   }
 }
 
@@ -649,15 +726,25 @@ async function addTabToGroup(tabId, groupId) {
 
 // Create new group and add tab
 async function createNewGroupWithTab(tabId, groupName) {
+  const validation = validateGroupName(groupName);
+  
+  if (!validation.isValid) {
+    showErrorMessage(validation.error);
+    return false;
+  }
+  
   try {
     const groupId = await chrome.tabs.group({ tabIds: [tabId] });
     await chrome.tabGroups.update(groupId, {
-      title: groupName,
+      title: groupName.trim(),
       color: getRandomColor()
     });
     console.log(`Created new group "${groupName}" with tab ${tabId}`);
+    return true;
   } catch (error) {
     console.error('Error creating new group:', error);
+    showErrorMessage('Failed to create new group. Please try again.');
+    return false;
   }
 }
 
@@ -677,6 +764,28 @@ function showRenameGroupModal(groupId, currentName) {
   }, 100);
 }
 
+// Validate group name for reserved names
+function validateGroupName(name) {
+  const trimmedName = name.trim().toLowerCase();
+  const reservedNames = ['ungrouped tabs', 'ungrouped'];
+  
+  if (reservedNames.includes(trimmedName)) {
+    return {
+      isValid: false,
+      error: 'This name is reserved for the extension. Please choose a different name.'
+    };
+  }
+  
+  if (trimmedName === '') {
+    return {
+      isValid: false,
+      error: 'Group name cannot be empty.'
+    };
+  }
+  
+  return { isValid: true };
+}
+
 // Close rename group modal
 function closeRenameGroupModal() {
   document.getElementById('renameGroupModal').classList.add('hidden');
@@ -686,15 +795,64 @@ function closeRenameGroupModal() {
 
 // Rename group
 async function renameGroup(groupId, newName) {
+  const validation = validateGroupName(newName);
+  
+  if (!validation.isValid) {
+    // Show error message to user
+    showErrorMessage(validation.error);
+    return false;
+  }
+  
   try {
     await chrome.tabGroups.update(groupId, {
       title: newName.trim()
     });
     console.log(`Renamed group ${groupId} to "${newName}"`);
     refreshTabs();
+    return true;
   } catch (error) {
     console.error('Error renaming group:', error);
+    showErrorMessage('Failed to rename group. Please try again.');
+    return false;
   }
+}
+
+// Show error message to user
+function showErrorMessage(message) {
+  // Create error toast notification
+  const errorToast = document.createElement('div');
+  errorToast.className = 'error-toast';
+  errorToast.textContent = message;
+  errorToast.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #f44336;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    z-index: 10000;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    max-width: 300px;
+    word-wrap: break-word;
+  `;
+  
+  document.body.appendChild(errorToast);
+  
+  // Auto-remove after 4 seconds (longer for reserved name message)
+  setTimeout(() => {
+    if (errorToast.parentNode) {
+      errorToast.style.opacity = '0';
+      errorToast.style.transform = 'translateX(100%)';
+      errorToast.style.transition = 'all 0.3s ease';
+      setTimeout(() => {
+        if (errorToast.parentNode) {
+          errorToast.parentNode.removeChild(errorToast);
+        }
+      }, 300);
+    }
+  }, 4000);
 }
 
 
@@ -745,9 +903,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const tabId = parseInt(modal.dataset.tabId);
       
       if (tabId) {
-        await createNewGroupWithTab(tabId, groupName);
-        closeAddToGroupModal();
-        refreshTabs();
+        const success = await createNewGroupWithTab(tabId, groupName);
+        if (success) {
+          closeAddToGroupModal();
+          refreshTabs();
+        }
+        // Don't close modal if there was an error, so user can correct the name
       }
     }
   });
@@ -776,8 +937,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const groupId = parseInt(input.dataset.groupId);
     
     if (newName && groupId) {
-      await renameGroup(groupId, newName);
-      closeRenameGroupModal();
+      const success = await renameGroup(groupId, newName);
+      if (success) {
+        closeRenameGroupModal();
+      }
+      // Don't close modal if there was an error, so user can correct the name
     }
   });
   

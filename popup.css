@@ -524,7 +524,7 @@ header h1 {
   gap: 8px;
 }
 
-.group-all-action {
+.group-selected-action {
   padding: 4px 10px;
   background: #007aff;
   color: #ffffff;
@@ -537,12 +537,94 @@ header h1 {
   white-space: nowrap;
 }
 
-.group-all-action:hover {
+.group-selected-action:hover {
   background: #0051d5;
 }
 
-.group-all-action:active {
+.group-selected-action:active {
   transform: scale(0.95);
+}
+
+/* Domain checkbox */
+.domain-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-right: 4px;
+  accent-color: #007aff;
+}
+
+/* Domain tab list */
+.domain-tab-list {
+  margin-top: 6px;
+  padding: 8px;
+  display: none;
+  background: #fafafa;
+  border-radius: 6px;
+}
+
+.domain-group.expanded .domain-tab-list {
+  display: block;
+}
+
+.domain-tab-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e5e5e7;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.domain-tab-item:hover {
+  background: #f0f5ff;
+  border-color: #007aff;
+}
+
+.domain-tab-item:last-child {
+  margin-bottom: 0;
+}
+
+.tab-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  accent-color: #007aff;
+}
+
+.domain-tab-favicon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.domain-tab-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.domain-tab-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1d1d1f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.domain-tab-url {
+  font-size: 10px;
+  color: #86868b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
 }
 
 /* Search results styling */

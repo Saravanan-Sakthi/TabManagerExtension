@@ -426,6 +426,9 @@ function showDomainModal(domainMap) {
   
   domainList.innerHTML = '';
   
+  // Store domain map in modal for later access
+  modal.domainMap = domainMap;
+  
   // Sort domains by tab count
   const sortedDomains = Array.from(domainMap.entries())
     .sort((a, b) => b[1].allTabs.length - a[1].allTabs.length);
@@ -442,10 +445,21 @@ function showDomainModal(domainMap) {
 function createDomainGroupElement(baseDomain, data) {
   const groupDiv = document.createElement('div');
   groupDiv.className = 'domain-group';
+  groupDiv.dataset.domain = baseDomain;
   
   // Domain header
   const header = document.createElement('div');
   header.className = 'domain-header';
+  
+  // Checkbox for domain
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'domain-checkbox';
+  checkbox.checked = true; // All tabs selected by default
+  checkbox.onclick = (e) => {
+    e.stopPropagation();
+    toggleDomainSelection(baseDomain, checkbox.checked);
+  };
   
   const info = document.createElement('div');
   info.className = 'domain-info';
@@ -465,23 +479,23 @@ function createDomainGroupElement(baseDomain, data) {
   const actions = document.createElement('div');
   actions.className = 'domain-actions';
   
-  // Group all button - inline with domain
-  const groupAllBtn = document.createElement('button');
-  groupAllBtn.className = 'group-all-action';
-  groupAllBtn.textContent = 'Group All';
-  groupAllBtn.onclick = (e) => {
+  // Group selected button - inline with domain
+  const groupSelectedBtn = document.createElement('button');
+  groupSelectedBtn.className = 'group-selected-action';
+  groupSelectedBtn.textContent = 'Group Selected';
+  groupSelectedBtn.onclick = (e) => {
     e.stopPropagation();
-    groupTabsByPattern(data.allTabs, baseDomain);
-    closeModal();
+    groupSelectedTabs(baseDomain);
   };
   
   const expand = document.createElement('div');
   expand.className = 'domain-expand';
   expand.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
   
-  actions.appendChild(groupAllBtn);
+  actions.appendChild(groupSelectedBtn);
   actions.appendChild(expand);
   
+  header.appendChild(checkbox);
   header.appendChild(info);
   header.appendChild(actions);
   
@@ -496,43 +510,139 @@ function createDomainGroupElement(baseDomain, data) {
   
   groupDiv.appendChild(header);
   
-  // Subdomain list
-  if (data.subdomains.size > 1) {
-    const subdomainList = document.createElement('div');
-    subdomainList.className = 'subdomain-list';
+  // Subdomain/Tab list
+  const tabList = document.createElement('div');
+  tabList.className = 'domain-tab-list';
+  
+  // Create individual tab items with checkboxes
+  data.allTabs.forEach(tab => {
+    const tabItem = document.createElement('div');
+    tabItem.className = 'domain-tab-item';
+    tabItem.dataset.tabId = tab.id;
     
-    // Sort subdomains by tab count
-    const sortedSubdomains = Array.from(data.subdomains.entries())
-      .sort((a, b) => b[1].length - a[1].length);
+    const tabCheckbox = document.createElement('input');
+    tabCheckbox.type = 'checkbox';
+    tabCheckbox.className = 'tab-checkbox';
+    tabCheckbox.checked = true; // Selected by default
+    tabCheckbox.dataset.domain = baseDomain;
+    tabCheckbox.onclick = (e) => {
+      e.stopPropagation();
+      updateDomainCheckboxState(baseDomain);
+    };
     
-    sortedSubdomains.forEach(([subdomain, tabs]) => {
-      const subItem = document.createElement('div');
-      subItem.className = 'subdomain-item';
-      
-      const subName = document.createElement('div');
-      subName.className = 'subdomain-name';
-      subName.textContent = subdomain;
-      
-      const subCount = document.createElement('span');
-      subCount.className = 'subdomain-count';
-      subCount.textContent = `${tabs.length} tabs`;
-      
-      subItem.appendChild(subName);
-      subItem.appendChild(subCount);
-      
-      // Group by subdomain on click
-      subItem.onclick = () => {
-        groupTabsByPattern(tabs, subdomain);
-        closeModal();
-      };
-      
-      subdomainList.appendChild(subItem);
-    });
+    const favicon = document.createElement('img');
+    favicon.className = 'domain-tab-favicon';
+    favicon.src = tab.favIconUrl || 'icons/icon16.png';
+    favicon.onerror = () => {
+      favicon.src = 'icons/icon16.png';
+    };
     
-    groupDiv.appendChild(subdomainList);
-  }
+    const tabInfo = document.createElement('div');
+    tabInfo.className = 'domain-tab-info';
+    
+    const tabTitle = document.createElement('div');
+    tabTitle.className = 'domain-tab-title';
+    tabTitle.textContent = tab.title;
+    
+    const tabUrl = document.createElement('div');
+    tabUrl.className = 'domain-tab-url';
+    try {
+      const url = new URL(tab.url);
+      tabUrl.textContent = url.hostname + url.pathname;
+    } catch (e) {
+      tabUrl.textContent = tab.url;
+    }
+    
+    tabInfo.appendChild(tabTitle);
+    tabInfo.appendChild(tabUrl);
+    
+    tabItem.appendChild(tabCheckbox);
+    tabItem.appendChild(favicon);
+    tabItem.appendChild(tabInfo);
+    
+    // Click tab item to toggle checkbox
+    tabItem.onclick = () => {
+      tabCheckbox.checked = !tabCheckbox.checked;
+      updateDomainCheckboxState(baseDomain);
+    };
+    
+    tabList.appendChild(tabItem);
+  });
+  
+  groupDiv.appendChild(tabList);
   
   return groupDiv;
+}
+
+// Toggle all tabs in a domain
+function toggleDomainSelection(domain, checked) {
+  const groupDiv = document.querySelector(`.domain-group[data-domain="${domain}"]`);
+  if (!groupDiv) return;
+  
+  const tabCheckboxes = groupDiv.querySelectorAll('.tab-checkbox');
+  tabCheckboxes.forEach(checkbox => {
+    checkbox.checked = checked;
+  });
+}
+
+// Update domain checkbox state based on individual tab selections
+function updateDomainCheckboxState(domain) {
+  const groupDiv = document.querySelector(`.domain-group[data-domain="${domain}"]`);
+  if (!groupDiv) return;
+  
+  const domainCheckbox = groupDiv.querySelector('.domain-checkbox');
+  const tabCheckboxes = groupDiv.querySelectorAll('.tab-checkbox');
+  
+  const checkedCount = Array.from(tabCheckboxes).filter(cb => cb.checked).length;
+  
+  if (checkedCount === 0) {
+    domainCheckbox.checked = false;
+    domainCheckbox.indeterminate = false;
+  } else if (checkedCount === tabCheckboxes.length) {
+    domainCheckbox.checked = true;
+    domainCheckbox.indeterminate = false;
+  } else {
+    domainCheckbox.checked = false;
+    domainCheckbox.indeterminate = true;
+  }
+}
+
+// Group only selected tabs for a domain
+function groupSelectedTabs(domain) {
+  const groupDiv = document.querySelector(`.domain-group[data-domain="${domain}"]`);
+  if (!groupDiv) return;
+  
+  const selectedTabIds = [];
+  const tabItems = groupDiv.querySelectorAll('.domain-tab-item');
+  
+  tabItems.forEach(item => {
+    const checkbox = item.querySelector('.tab-checkbox');
+    if (checkbox && checkbox.checked) {
+      const tabId = parseInt(item.dataset.tabId);
+      if (tabId) {
+        selectedTabIds.push(tabId);
+      }
+    }
+  });
+  
+  if (selectedTabIds.length > 0) {
+    // Get the actual tab objects
+    const modal = document.getElementById('domainModal');
+    const domainMap = modal.domainMap;
+    
+    if (domainMap && domainMap.has(domain)) {
+      const data = domainMap.get(domain);
+      const selectedTabs = data.allTabs.filter(tab => selectedTabIds.includes(tab.id));
+      
+      if (selectedTabs.length > 0) {
+        groupTabsByPattern(selectedTabs, domain);
+        closeModal();
+      }
+    }
+  } else {
+    // Show a message if no tabs are selected
+    alert('Please select at least one tab to group.');
+  }
 }
 
 // Group tabs into Chrome tab groups
